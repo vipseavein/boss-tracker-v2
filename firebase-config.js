@@ -5,11 +5,11 @@
  * Các giá trị này là cấu hình công khai của web app, không phải mật khẩu; quyền truy cập do Rules quyết định.
  */
 window.BT_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyD78MgA3rKInTGyAzFW7kmuq-xJENbnqSA",
-  authDomain: "boss-tracker-893f8.firebaseapp.com",
-  databaseURL: "https://boss-tracker-893f8-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "boss-tracker-893f8",
-  storageBucket: "boss-tracker-893f8.firebasestorage.app",
-  messagingSenderId: "279598212615",
-  appId: "1:279598212615:web:d2cf2347c697425f77eca2"
+  apiKey: "AIzaSyCjnE-pTZymLmDafzfBwMOZu9lG8VYFNJA",
+  authDomain: "boss-tracker-v2.firebaseapp.com",
+  databaseURL: "https://boss-tracker-v2-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "boss-tracker-v2",
+  storageBucket: "boss-tracker-v2.firebasestorage.app",
+  messagingSenderId: "765872513495",
+  appId: "1:765872513495:web:11f900233496c675932b92"
 };
