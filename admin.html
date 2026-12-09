@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phân quyền – Boss Tracker</title>
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px; font-family: Arial, sans-serif; background: #0d1117; color: #e6edf3; }
+    body.auth-pending > * { visibility: hidden; }
+    .wrap { max-width: 1100px; margin: auto; }
+    h1 { color: #58a6ff; margin: 0 0 8px; }
+    .note { color: #9fb0c3; margin-bottom: 22px; }
+    .card { background: #151b23; border: 1px solid #2b4058; border-radius: 12px; padding: 18px; margin-bottom: 18px; box-shadow: 0 8px 25px rgba(0,0,0,.25); }
+    label { display: block; color: #9fb0c3; font-size: 13px; margin-bottom: 6px; }
+    input[type="text"], select { width: 100%; padding: 10px 12px; background: #0d1117; color: #fff; border: 1px solid #3d5874; border-radius: 7px; }
+    .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+    .bosses { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 10px; margin-top: 16px; }
+    .bosses label { display: flex; align-items: center; gap: 8px; padding: 9px; background: #0d1117; border: 1px solid #2b4058; border-radius: 7px; color: #e6edf3; cursor: pointer; }
+    button { border: 0; border-radius: 7px; padding: 10px 15px; color: #fff; font-weight: 700; cursor: pointer; }
+    #save { background: #238636; margin-top: 16px; }
+    #load { background: #1f6feb; }
+    #back { background: #6e7681; }
+    .actions { display: flex; gap: 10px; align-items: end; }
+    #status { min-height: 20px; margin-top: 12px; color: #79c0ff; }
+    code { color: #ffa657; }
+    .user-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    .user-table th, .user-table td { border-bottom: 1px solid #2b4058; padding: 11px 9px; text-align: left; vertical-align: top; }
+    .user-table th { color: #79c0ff; }
+    .user-row { cursor: pointer; }
+    .user-row:hover, .user-row.selected { background: #1d2a38; }
+    .badge { display: inline-block; padding: 3px 7px; margin: 2px 3px 2px 0; border-radius: 10px; background: #263b50; font-size: 12px; }
+    .role-admin { color: #d2a8ff; font-weight: 700; }
+    .empty { color: #8b949e; }
+    .boss-admin-grid { display:grid; grid-template-columns:2fr repeat(6,1fr); gap:8px; align-items:end; }
+    .boss-admin-grid input { width:100%; padding:9px; background:#0d1117; color:#fff; border:1px solid #3d5874; border-radius:7px; }
+    .boss-config-list { margin-top:14px; width:100%; border-collapse:collapse; }
+    .boss-config-list th, .boss-config-list td { padding:9px; border-bottom:1px solid #2b4058; text-align:left; }
+    .danger { background:#b4232f; }
+    .admin-controls { position: fixed; right: 20px; bottom: 20px; z-index: 999; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+    .admin-controls button { min-width: 105px; box-shadow: 0 0 10px rgba(0,0,0,.3); }
+    #adminBack { background: #ff9800; }
+    #adminLog { background: #1f6feb; }
+    #themeToggle { background: #58a6ff; }
+    #adminLogout { background: #dc3545; }
+    body.light { background: #f2f2f2; color: #222; }
+    body.light .card { background: #fff; border-color: #b7c9dc; box-shadow: 0 8px 22px rgba(0,0,0,.12); }
+    body.light .note, body.light label, body.light .empty { color: #53657a; }
+    body.light input[type="text"], body.light select, body.light .bosses label { background: #f7fbff; color: #222; border-color: #9bb9d6; }
+    body.light .user-table th, body.light h1 { color: #075cae; }
+    body.light .user-table th, body.light .user-table td { border-color: #c8d8e8; }
+    body.light .user-row:hover, body.light .user-row.selected { background: #e7f2ff; }
+    body.light .badge { background: #dcecff; color: #174f80; }
+    .channel-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); gap:8px; margin:14px 0; }
+    .ch-chip { display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 4px; margin:0; background:#0d1117; border:1px solid #2b4058; border-radius:7px; color:#e6edf3; cursor:pointer; font-size:14px; font-weight:700; user-select:none; }
+    .ch-chip.off { opacity:.45; text-decoration:line-through; }
+    .channel-tools { display:flex; flex-wrap:wrap; gap:14px; align-items:end; margin-top:6px; }
+    .channel-tools input[type="number"] { width:90px; padding:9px; background:#0d1117; color:#fff; border:1px solid #3d5874; border-radius:7px; }
+    .btn-blue { background:#1f6feb; } .btn-green { background:#238636; } .btn-gray { background:#6e7681; }
+    .table-scroll { overflow-x:auto; margin-top:14px; }
+    .boss-config-list { min-width:860px; margin-top:0; }
+    .boss-config-list input { width:100%; min-width:58px; padding:7px; background:#0d1117; color:#fff; border:1px solid #3d5874; border-radius:6px; }
+    .boss-config-list input.name-input { min-width:130px; }
+    .boss-config-list tr.dirty-row input.changed { border-color:#d29922; box-shadow:0 0 0 1px #d29922; }
+    .pos-cell { white-space:nowrap; }
+    .pos-cell .pos-num { display:inline-block; min-width:22px; text-align:center; font-weight:700; }
+    .arrow-btn { padding:4px 8px; margin:0 1px; background:#263b50; font-size:12px; line-height:1; }
+    .arrow-btn:disabled { opacity:.3; cursor:default; }
+    .btn-update { background:#238636; padding:8px 12px; white-space:nowrap; }
+    .btn-update:disabled { background:#2b4058; opacity:.55; cursor:default; }
+    .btn-delete { background:#b4232f; padding:8px 12px; }
+    .new-boss-row th { background:transparent; }
+    .status-line { min-height:20px; margin-top:10px; color:#79c0ff; }
+    body.light .ch-chip, body.light .boss-config-list input, body.light .channel-tools input[type="number"] { background:#f7fbff; color:#222; border-color:#9bb9d6; }
+    body.light .arrow-btn { background:#c8d8e8; color:#174f80; }
+    @media (max-width: 650px) { body { padding: 15px; } .grid { grid-template-columns: 1fr; } }
+  </style>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <script defer src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script defer src="i18n.js?v=7.0.0"></script>
+</head>
+<body class="auth-pending">
+  <main class="wrap">
+    <h1>Phân quyền người dùng</h1>
+    <p class="note">Chọn một tài khoản trong danh sách để xem hoặc thay đổi quyền.</p>
+    <section class="card">
+      <strong>Danh sách người dùng</strong>
+      <table class="user-table">
+        <thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Quyền Log</th><th>Boss được cấp</th></tr></thead>
+        <tbody id="userList"><tr><td colspan="4" class="empty">Đang tải...</td></tr></tbody>
+      </table>
+    </section>
+    <section class="card">
+      <div class="grid">
+        <div>
+          <label for="uid">Firebase UID</label>
+          <input id="uid" type="text" autocomplete="off" placeholder="Chọn user phía trên hoặc dán UID">
+        </div>
+        <div>
+          <label for="role">Vai trò</label>
+          <select id="role"><option value="user">User</option><option value="admin">Admin</option></select>
+        </div>
+      </div>
+      <div class="actions" style="margin-top:12px">
+        <button id="load" type="button">TẢI BẰNG UID</button>
+      </div>
+      <div style="margin-top:16px;max-width:280px">
+        <label for="logAccess">Quyền sử dụng trang Log</label>
+        <select id="logAccess">
+          <option value="none">Không có quyền</option>
+          <option value="view">Chỉ xem</option>
+          <option value="full">Full chức năng</option>
+        </select>
+      </div>
+      <div id="bosses" class="bosses"></div>
+      <button id="save" type="button">LƯU PHÂN QUYỀN</button>
+      <div id="status" role="status"></div>
+    </section>
+    <section class="card">
+      <h2>Cài đặt Channel</h2>
+      <p class="note">Bật hoặc tắt từng channel hiển thị trên trang chính. Channel bị tắt sẽ ẩn khỏi bảng nhưng dữ liệu vẫn được giữ lại.</p>
+      <div id="channelSummary" class="status-line"></div>
+      <div id="channelGrid" class="channel-grid"></div>
+      <div class="channel-tools">
+        <div><label for="addChannelCount">Số channel muốn thêm</label><input id="addChannelCount" type="number" min="1" max="50" value="1"></div>
+        <button id="addChannel" class="btn-green" type="button">THÊM CHANNEL</button>
+        <div><label for="rangeFrom">Từ channel</label><input id="rangeFrom" type="number" min="1" value="25"></div>
+        <div><label for="rangeTo">Đến channel</label><input id="rangeTo" type="number" min="1" value="30"></div>
+        <button id="rangeOff" class="danger" type="button">TẮT KHOẢNG NÀY</button>
+        <button id="rangeOn" class="btn-blue" type="button">BẬT KHOẢNG NÀY</button>
+        <button id="enableAll" class="btn-gray" type="button">BẬT TẤT CẢ</button>
+      </div>
+      <div id="channelStatus" class="status-line" role="status"></div>
+    </section>
+    <section class="card">
+      <h2>Quản lý loại Boss</h2>
+      <p class="note">Sửa trực tiếp trên từng dòng rồi bấm CẬP NHẬT. Dùng mũi tên ▲ ▼ để đổi vị trí boss (vị trí 1 là tab đầu tiên).</p>
+      <div class="table-scroll">
+        <table class="boss-config-list">
+          <thead><tr><th>Vị trí</th><th>Tên Boss</th><th>Hồi (phút)</th><th>SOS (phút)</th><th>Xanh dương đầu (phút)</th><th>Vàng khi còn (phút)</th><th>Đỏ khi còn (phút)</th><th colspan="2">Thao tác</th></tr></thead>
+          <tbody id="bossConfigList"></tbody>
+          <tfoot>
+            <tr class="new-boss-row">
+              <th>Boss mới</th>
+              <td><input id="newBossName" class="name-input" type="text" placeholder="Tên boss mới"></td>
+              <td><input id="newDuration" type="number" min="1" value="240"></td>
+              <td><input id="newSos" type="number" min="0" value="5"></td>
+              <td><input id="newBlue" type="number" min="0" value="5"></td>
+              <td><input id="newYellow" type="number" min="0" value="5"></td>
+              <td><input id="newRed" type="number" min="0" value="3"></td>
+              <td colspan="2"><button id="addBoss" class="btn-update" type="button">THÊM BOSS</button></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div id="bossStatus" class="status-line" role="status"></div>
+    </section>
+    <section class="card note">
+      Admin được xem tất cả boss, trang Log và các nút quản trị. User chỉ thấy boss được đánh dấu. Không xóa UID admin đang sử dụng trong mục <code>users</code>.
+    </section>
+  </main>
+  <div class="admin-controls">
+    <button id="adminBack" type="button">BACK</button>
+    <button id="adminLog" type="button">LOG</button>
+    <button id="themeToggle" type="button">LIGHT MODE</button>
+    <button id="adminLogout" type="button">LOG OUT</button>
+  </div>
+  <script defer src="firebase-config.js?v=7.0.0"></script>
+  <script defer src="admin-app.js?v=7.0.0"></script>
+</body>
+</html>

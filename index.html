@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
@@ -55,7 +55,6 @@
       border-radius: 10px;
       overflow: hidden;
       box-shadow: 0 0 15px rgba(88, 166, 255, 0.3);
-      transition: 0.3s;
     }
 
     th, td {
@@ -64,7 +63,7 @@
       text-align: center;
       color: #c9d1d9;
       white-space: nowrap;
-      transition: 0.3s;
+      transition: background-color 0.15s;
     }
 
     th.channel-col, td.channel-col {
@@ -210,7 +209,7 @@
       transition: 0.3s;
       font-size: 13px;
       position: fixed;
-      right: 20px;
+      left: 20px;
       bottom: 20px;
       z-index: 999;
     }
@@ -249,12 +248,25 @@
       transition: 0.3s;
       font-size: 13px;
       position: fixed;
-      right: 20px;
-      bottom: 100px;
+      right: 16px;
+      top: 56px;
+      min-width: 104px;
       z-index: 999;
     }
 
     #logoutButton:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+    #adminButton {
+      padding: 6px 12px; background: #6f42c1; border: none; border-radius: 6px;
+      color: white; font-weight: bold; cursor: pointer; box-shadow: 0 0 10px rgba(111,66,193,.45);
+      position: fixed; left: 20px; bottom: 60px; z-index: 999; display: none;
+    }
+    #statsButton {
+      padding: 6px 12px; background: #238636; border: none; border-radius: 6px;
+      color: white; font-weight: bold; cursor: pointer; box-shadow: 0 0 10px rgba(35,134,54,.45);
+      position: fixed; right: 20px; bottom: 20px; z-index: 999; display: none;
+    }
+    .permission-hidden { display: none !important; }
 
     body.light #logButton {
       background: #cc7a00;
@@ -273,16 +285,18 @@
     }
   </style>
 
-  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <script defer src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script defer src="i18n.js?v=7.0.0"></script>
 
 </head>
 
 <body class="auth-pending">
 
-<audio id="alertSound">
-  <source src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" type="audio/ogg">
+<audio id="alertSound" preload="auto">
+  <source src="alert.ogg" type="audio/ogg">
 </audio>
 
 <h2>Boss Tracker - Cabal Ultimate Combo (SEA)</h2>
@@ -292,520 +306,13 @@
 
 <button id="themeToggle">Light Mode</button>
 <button id="logButton">LOG</button>
+<button id="statsButton">THỐNG KÊ</button>
+<button id="adminButton">PHÂN QUYỀN</button>
 <button id="logoutButton">LOG OUT</button>
 <div id="columnSelector"></div>
 
-<script>
-/* ====== PHẦN JS + TỐI ƯU NHẸ ====== */
-
-/* ---------- THEME ---------- */
-const themeToggle = document.getElementById("themeToggle");
-function applyTheme(mode) {
-  document.body.classList.toggle("light", mode === "light");
-  themeToggle.textContent = mode === "light" ? "Dark Mode" : "Light Mode";
-}
-const savedTheme = localStorage.getItem("themeMode") || "dark";
-applyTheme(savedTheme);
-themeToggle.onclick = () => {
-  const m = document.body.classList.contains("light") ? "dark" : "light";
-  applyTheme(m);
-  localStorage.setItem("themeMode", m);
-};
-document.getElementById("logButton").onclick = () => location.href = "log.html";
-document.getElementById("logoutButton").onclick = () => {
-  firebase.auth().signOut().then(() => location.replace("login.html"));
-};
-
-/* ---------- FIREBASE ---------- */
-firebase.initializeApp({
-  apiKey: "AIzaSyCjnE-pTZymLmDafzfBwMOZu9lG8VYFNJA",
-  authDomain: "boss-tracker-v2.firebaseapp.com",
-  projectId: "boss-tracker-v2",
-  databaseURL: "https://boss-tracker-v2-default-rtdb.asia-southeast1.firebasedatabase.app",
-});
-const db = firebase.database();
-let currentUser = null;
-firebase.auth().onAuthStateChanged(user => {
-  if (!user || user.isAnonymous) {
-    location.replace("login.html");
-    return;
-  }
-  currentUser = user;
-  const displayName = user.displayName || (user.email ? user.email.split("@")[0] : "User");
-  const greeting = document.getElementById("userGreeting");
-  greeting.textContent = "Xin chào “";
-  const name = document.createElement("strong");
-  name.textContent = displayName;
-  greeting.append(name, "”");
-  document.body.classList.remove("auth-pending");
-});
-
-function getLogUser() {
-  return {
-    userUid: currentUser ? currentUser.uid : "",
-    userEmail: currentUser && currentUser.email ? currentUser.email : "Unknown",
-    userName: currentUser && currentUser.displayName ? currentUser.displayName : ""
-  };
-}
-
-
-
-  
-/* ---------- SERVER TIME ---------- */
-let serverOffset = 0;
-db.ref(".info/serverTimeOffset").on("value", s => serverOffset = s.val() || 0);
-function now() { return Date.now() + serverOffset; }
-
-/* ---------- DATA ---------- */
-const bosses = ["Manticore","Dark Kimzark","Minisha","Pluma","Pena Top","Pena Bot","Quadra","Tank Top","Tank Bot","Cây","Sói","Bò","Cauda"];
-const table = document.getElementById("bossTable");
-const notifications = document.getElementById("notifications");
-const columnSelector = document.getElementById("columnSelector");
-
-/* ---------- COLUMN SELECT ---------- */
-bosses.forEach((boss, i) => {
-  columnSelector.innerHTML += `<label><input type="checkbox" class="colToggle" data-col="${i+1}" checked> ${boss}</label>`;
-});
-const savedCols = JSON.parse(localStorage.getItem("columnVisibility") || "{}");
-document.querySelectorAll(".colToggle").forEach(cb => {
-  if (savedCols[cb.dataset.col] !== undefined) cb.checked = savedCols[cb.dataset.col];
-});
-function toggleColumn(i, show) {
-  [...table.rows].forEach(r => r.cells[i] && (r.cells[i].style.display = show ? "" : "none"));
-}
-document.addEventListener("change", e => {
-  if (!e.target.classList.contains("colToggle")) return;
-  toggleColumn(+e.target.dataset.col, e.target.checked);
-  const save = {};
-  document.querySelectorAll(".colToggle").forEach(cb => save[cb.dataset.col] = cb.checked);
-  localStorage.setItem("columnVisibility", JSON.stringify(save));
-});
-
-/* ---------- TABLE ---------- */
-let header = "<tr><th class='channel-col'>Channel</th>";
-bosses.forEach(b => header += `<th>${b}</th>`);
-header += "</tr>";
-table.innerHTML = header;
-
-for (let ch = 1; ch <= 30; ch++) {
-  let row = `<tr><td class="channel-col">${ch}</td>`;
-  bosses.forEach(b => {
-    const id = `${ch}_${b}`;
-    row += `<td><input type="checkbox" id="${id}"><div class="timer" id="t_${id}">--</div></td>`;
-  });
-  row += "</tr>";
-  table.insertAdjacentHTML("beforeend", row);
-}
-document.querySelectorAll(".colToggle").forEach(cb => toggleColumn(+cb.dataset.col, cb.checked));
-
-/* ---------- HIGHLIGHT (TỐI ƯU) ---------- */
-let lastCell = null;
-table.addEventListener("mouseover", e => {
-  const cell = e.target.closest("td,th");
-  if (!cell || cell === lastCell) return;
-  lastCell = cell;
-
-  table.querySelectorAll(".highlight-row").forEach(r => r.classList.remove("highlight-row"));
-  table.querySelectorAll(".highlight-col").forEach(c => c.classList.remove("highlight-col"));
-
-  const col = cell.cellIndex;
-  cell.parentElement.classList.add("highlight-row");
-  [...table.rows].forEach(r => r.cells[col] && r.cells[col].classList.add("highlight-col"));
-});
-table.addEventListener("mouseleave", () => {
-  table.querySelectorAll(".highlight-row").forEach(r => r.classList.remove("highlight-row"));
-  table.querySelectorAll(".highlight-col").forEach(c => c.classList.remove("highlight-col"));
-});
-
-/* ---------- TIMER (GLOBAL TICK) ---------- */
-let timersData = {};
-let globalTick = null;
-
-function ensureGlobalTick() {
-  if (globalTick) return;
-
-  globalTick = setInterval(() => {
-    document.querySelectorAll(".timer[data-expire]").forEach(cell => {
-
-  const expire = +cell.dataset.expire;
-  const remain = Math.floor((expire - now()) / 1000);
-      
-      // ===== FIX LỖI 12 GIỜ =====
-      if (!expire || isNaN(remain)) {
-        return;
-      }
-
-      // ===== HẾT TIME → CHỈ HIỂN THỊ =====
-if (remain <= 0 && remain >= -20) {
-
-  // phát âm thanh đúng 1 lần khi chạm 00:00
-  if (!cell.dataset.done) {
-    cell.dataset.done = "1";
-    try {
-      const snd = document.getElementById("alertSound");
-      snd.currentTime = 0;
-      snd.play();
-    } catch(e){}
-  }
-
-
-  
-  // trong lúc CHỜ firebase reset → chỉ HIỂN THỊ
-  cell.textContent = "BOSS";
-cell.className = "timer red";
-// Tự reset sau 1 giây
- setTimeout(() => {
-  const id = cell.id.replace("t_", "");
-  const expectedExpire = expire; // expire là giá trị client đang thấy
-
-  db.ref("timers/" + id).transaction(current => {
-
-    // 1) Không có dữ liệu → không reset
-    if (!current) return;
-
-    // 2) Timer đã bị xóa → không reset
-    if (!current.checked) return;
-
-    // 3) Nếu expireAt trên Firebase KHÔNG khớp expireAt client đang thấy
-    //    => dữ liệu đã bị refresh / lệch / lỗi → KHÔNG reset
-    if (current.expireAt !== expectedExpire) {
-      return; // từ chối reset
-    }
-
-    // 4) Mọi thứ hợp lệ → reset 240 phút
-    return {
-      checked: true,
-      expireAt: now() + 240 * 60 * 1000,
-      sosStart: now(),
-      sosOff: false
-    };
-  });
-
-}, 1000);
-
-
-  
-// KHÔNG xóa expire
-return;
-
-}
-if (remain < -20) {
-  cell.textContent = "BOSS";
-  cell.className = "timer red";
-  return;
-}
-
-      if (remain > 0 && cell.dataset.resetDone) {
-        delete cell.dataset.resetDone;
-      }
-
-      // ===== SOS =====
-      if (cell.dataset.sosStart && !cell.dataset.sosOff) {
-        const sosElapsed = Math.floor((now() - cell.dataset.sosStart) / 1000);
-
-        if (sosElapsed <= 300) {
-          if (Math.floor(now() / 1000) % 2 === 0) {
-            cell.textContent = "_SoS_";
-            cell.className = "timer red";
-            return;
-          }
-        } else {
-          delete cell.dataset.sosStart;
-        }
-      }
-
-      // ===== HIỂN THỊ THỜI GIAN =====
-      cell.textContent =
-        String(Math.floor(remain/60)).padStart(2,'0') + ":" +
-        String(remain%60).padStart(2,'0');
-
-      cell.className = "timer";
-      cell.classList.add(
-        remain >= 235*60 ? "blue" :
-        remain > 5*60 ? "green" :
-        remain > 3*60 ? "yellow" : "red"
-      );
-
-    });
-
-    updateNotifications();
-  }, 1000);
-}
-
-function startTimer(id, expireAt, sosStart = null, sosOff = false) {
-
-  const cell = document.getElementById("t_" + id);
-  const cb = document.getElementById(id);
-  if (!cell || !cb) return;
-
-  // CHỈ tick nếu dữ liệu từ Firebase là hợp lệ
-if (expireAt > now() - 10000) {  
-    cb.checked = true;
-}
-
-  delete cell.dataset.done;
-  cell.dataset.expire = expireAt;
-  
-
-
-  if (sosStart) {
-  cell.dataset.sosStart = sosStart;
-} else {
-  delete cell.dataset.sosStart;
-}
-
-
-  if (sosOff) cell.dataset.sosOff = "1";
-  else delete cell.dataset.sosOff;
-
-  delete cell.dataset.done;
-
-  ensureGlobalTick();
-  updateBlinkState(cb, cell);
-}
-
-function stopTimer(id) {
-  const cell = document.getElementById("t_" + id);
-  const cb = document.getElementById(id);
-  if (!cell || !cb) return;
-
- delete cell.dataset.expire;
-  delete cell.dataset.done;
-  cell.textContent = "--";
-  cell.className = "timer";
-  cb.checked = false;
-  updateBlinkState(cb, cell);
-}
-
-function updateBlinkState(cb, cell) {
-  if (!cb || !cell) return;
-
-  // đang có màu vàng & CHƯA có timer → nhấp nháy
-  if (cb.classList.contains("right-clicked") && !cell.dataset.expire) {
-    cb.classList.add("blink-yellow");
-  } else {
-    cb.classList.remove("blink-yellow");
-  }
-}
-
-
-  
-/* ---------- FIREBASE TIMER SYNC ---------- */
-db.ref("timers").on("child_added", s => {
-  timersData[s.key] = s.val();
-  if (s.val().checked) {
-    startTimer(
-  s.key,
-  s.val().expireAt,
-  s.val().sosStart,
-  s.val().sosOff
-);
-
-  }
-});
-
-  
-  db.ref("timers").on("child_changed", s => {
-  const old = timersData[s.key];
-  const data = s.val();
-  timersData[s.key] = data;
-  delete data.expired;
-  // Nếu startTime thay đổi → reset → phát âm thanh
-  
-
-  if (data.checked && data.expireAt) {
-  startTimer(s.key, data.expireAt, data.sosStart, data.sosOff);
-}
-
-});
-
-  
-
-db.ref("timers").on("child_removed", s => {
-  delete timersData[s.key];
-  stopTimer(s.key);
-});
-
-/* ---------- NOTIFICATIONS ---------- */
-function updateNotifications() {
-  let list = [];
-  Object.entries(timersData).forEach(([id,d]) => {
-    if (!d.checked) return;
-    const r = Math.floor((d.expireAt - now()) / 1000);
-
-    if (r <= 0) return;
-    const [ch,b] = id.split("_");
-    list.push({ch,b,r});
-  });
-  list.sort((a,b)=>a.r-b.r);
-  notifications.innerHTML = "";
-  list.slice(0,5).forEach(i => {
-    const div = document.createElement("div");
-    div.textContent = `Kênh ${i.ch} - Boss ${i.b} - Còn ${String(Math.floor(i.r/60)).padStart(2,'0')}:${String(i.r%60).padStart(2,'0')}`;
-    div.className = i.r>=235*60?"blue":i.r>5*60?"green":i.r>3*60?"yellow":"red";
-    notifications.appendChild(div);
-  });
-}
-
-/* ---------- EVENTS ---------- */
-bosses.forEach(b => {
-  for (let ch = 1; ch <= 30; ch++) {
-    const id = `${ch}_${b}`;
-    const cb = document.getElementById(id);
-    const cell = document.getElementById("t_" + id);
-    if (!cb || !cell) continue;
-
-    // CLICK CHECKBOX
-    cb.onclick = e => {
-      if (cb.checked) {
-  const expireAt = now() + 240 * 60 * 1000; // 4 tiếng
-  db.ref("timers/" + id).set({
-    checked: true,
-    expireAt: expireAt
-  });
-
-  db.ref("logs").push({
-    id: id,
-    time: now(),
-    action: "check",
-    ...getLogUser()
-  });
-}
-      else {
-        // UNCHECK → xóa timer
-        const data = timersData[id];
-        if (!data || !data.expireAt) {
-          //db.ref("timers/" + id).remove();
-          return;
-        }
-
-        const remain = Math.floor((data.expireAt - now()) / 1000);
-
-        if (remain >= 3 * 60 && remain <= 238 * 60) {
-          const ok = confirm("Bạn có muốn reset time boss?");
-          if (!ok) {
-            cb.checked = true;
-            return;
-          }
-        }
-
-        db.ref("timers/" + id).remove();
-
-        db.ref("logs").push({
-          id: id,
-          time: now(),
-          action: "uncheck",
-          ...getLogUser()
-        });
-      }
-    };
-
-    // RIGHT CLICK CHECKBOX → highlight
-    cb.oncontextmenu = e => {
-  e.preventDefault();
-
-  const ref = db.ref("colors/" + id);
-  ref.once("value").then(s => {
-    s.exists() ? ref.remove() : ref.set(true);
-    setTimeout(() => updateBlinkState(cb, cell), 0);
-  });
-};
-
-
-    // RIGHT CLICK TIMER → set phút
-    cell.oncontextmenu = e => {
-      e.preventDefault();
-      const m = parseInt(prompt("Nhập số PHÚT muốn đếm ngược:"), 10);
-      if (!Number.isInteger(m) || m <= 0) {
-        alert("Vui lòng nhập số phút hợp lệ!");
-        return;
-      }
-      const expireAt = now() + m * 60 * 1000;
-      db.ref("timers/" + id).set({
-        checked: true,
-        expireAt: expireAt
-      });
-      cb.checked = true;
-    };
-
-    // LEFT CLICK TIMER → tắt SOS
-    cell.onclick = () => {
-      db.ref("timers/" + id).update({ sosOff: true });
-    };
-  }
-});
-/* ---------- COLORS ---------- */
-//db.ref("colors").on("child_added", s => document.getElementById(s.key)?.classList.add("right-clicked"));
-
-db.ref("colors").on("child_added", s => {
-  const cb = document.getElementById(s.key);
-  const cell = document.getElementById("t_" + s.key);
-  if (!cb || !cell) return;
-
-  cb.classList.add("right-clicked");
-
-  // sau reload: nếu chưa có timer → kích hoạt blink
-  updateBlinkState(cb, cell);
-});
-
-  
-db.ref("colors").on("child_removed", s => document.getElementById(s.key)?.classList.remove("right-clicked"));
-</script>
+<script defer src="firebase-config.js?v=7.0.0"></script>
+<script defer src="index-app.js?v=7.0.0"></script>
 
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

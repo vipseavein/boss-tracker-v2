@@ -1,0 +1,42 @@
+THIET LAP FIREBASE CHO BOSS TRACKER (PROJECT MOI / LAN DAU)
+==========================================================
+
+Toan bo cau hinh Firebase cua web nam trong MOT file: firebase-config.js
+Muon doi sang Firebase project khac chi can sua file do (khong sua cac file khac).
+
+A. TAO FIREBASE PROJECT MOI (vi du: boss-tracker-v2)
+1. https://console.firebase.google.com > Add project > dat ten > Create.
+2. Build > Authentication > Get started > Sign-in method > bat "Email/Password".
+3. Authentication > Users > Add user: tao tai khoan Admin (email + mat khau).
+   Copy cot "User UID" cua tai khoan nay (can o buoc 6).
+4. Build > Realtime Database > Create Database > chon vi tri (de nhanh nhat o VN: Singapore
+   asia-southeast1) > Start in LOCKED mode.
+5. Realtime Database > Rules > xoa noi dung cu, dan toan bo noi dung file firebase-rules.json > Publish.
+6. Realtime Database > Data > them du lieu (hoac dung menu ... > Import JSON) de cap quyen Admin:
+
+   {
+     "users": {
+       "<UID-ADMIN-O-BUOC-3>": { "role": "admin" }
+     }
+   }
+
+7. Project settings (banh rang) > General > Your apps > them Web app (</>) > copy khoi firebaseConfig.
+   LUU Y: phai tao Realtime Database (buoc 4) TRUOC, neu khong cau hinh se thieu "databaseURL".
+8. Dan cac gia tri do vao firebase-config.js (apiKey, authDomain, databaseURL, projectId,
+   storageBucket, messagingSenderId, appId).
+9. (Neu dang nhap bao loi domain) Authentication > Settings > Authorized domains > Add domain:
+   vipseavein.github.io
+
+B. SU DUNG
+1. Dang nhap bang tai khoan Admin. Nut PHAN QUYEN hien tren trang chinh.
+2. Nguoi dung moi: tao trong Authentication > Users (web khong co chuc nang tu dang ky).
+   Sau lan dang nhap dau tien, tai khoan se hien trong trang PHAN QUYEN de Admin cap quyen.
+3. Trong PHAN QUYEN: chon user > chon role/boss/quyen Log > LUU PHAN QUYEN.
+4. Muc "Cai dat Channel": bat/tat/them channel. Muc "Quan ly loai Boss": sua truc tiep tung dong.
+   Lan dau mo trang, danh sach 13 boss va 30 channel mac dinh duoc tao tu dong.
+
+LUU Y
+- Khong xoa users/<UID-Admin> neu chua tao mot Admin khac.
+- Neu doi firebase-config.js sang project moi, du lieu (boss, channel, timer, log, tai khoan) la
+  du lieu RIENG cua project moi; khong lien quan project cu.
+- Sau khi sua firebase-config.js nho tang so version (?v=...) hoac bam Ctrl+F5 de tranh cache.
